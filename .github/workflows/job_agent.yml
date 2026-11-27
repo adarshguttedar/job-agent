@@ -1,0 +1,45 @@
+name: India Data Engineer Job Agent
+
+on:
+  schedule:
+    # Runs at 9:30, 10:30, 11:30 AM and 7:30, 8:30, 9:30, 10:30 PM IST (Mon–Sat)
+    - cron: "30 9-11,19-22 * * 1-6"
+      timezone: "Asia/Kolkata"
+    # Runs at 10:00, 11:00, 12:00 PM and 8:00, 9:00, 10:00 PM IST (Mon–Sat)
+    - cron: "0 10-12,20-22 * * 1-6"
+      timezone: "Asia/Kolkata"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-agent:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Job Agent
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python india_job_agent.py
+
+      - name: Commit and push updated job_tracker.json
+        run: |
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add job_tracker.json
+          git diff --staged --quiet || (git commit -m "chore: update job_tracker.json" && git push)
